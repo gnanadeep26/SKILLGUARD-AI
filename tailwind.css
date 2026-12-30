@@ -1,0 +1,19 @@
+/** TailwindCSS Configuration for SKILLGUARD AI */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom color palette - Navy and Blue theme */
+:root {
+  --bg: #0a0e17;
+  --bg-subtle: #111827;
+  --fg: #f0f4f8;
+  --muted: #64748b;
+  --accent: #0d9488;
+  --accent-hover: #0fbcbc;
+  --card: #1a2332;
+  --border: #2a3a52;
+  --danger: #dc2626;
+  --warning: #f59e0b;
+  --success: #10b981;
+}
