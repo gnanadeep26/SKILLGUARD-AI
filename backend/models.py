@@ -141,6 +141,9 @@ class TrainingCentre(Base):
         "MonitoringSession", 
         back_populates="training_centre"
     )
+    alerts = relationship("Alert", back_populates="training_centre")
+    inspection_records = relationship("InspectionRecord", back_populates="training_centre")
+    uploaded_videos = relationship("UploadedVideo", back_populates="training_centre")
     
     __table_args__ = (
         Index("ix_training_centres_code", "code"),
@@ -183,6 +186,9 @@ class Course(Base):
         "AttendanceRecord", 
         back_populates="course"
     )
+    alerts = relationship("Alert", back_populates="course")
+    monitoring_sessions = relationship("MonitoringSession", back_populates="course")
+    uploaded_videos = relationship("UploadedVideo", back_populates="course")
     
     __table_args__ = (
         Index("ix_courses_code", "code"),
@@ -271,6 +277,8 @@ class AttendanceCheckIn(Base):
     
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    attendance_record = relationship("AttendanceRecord", back_populates="attendance_checkins")
     
     __table_args__ = (
         Index("ix_checkins_record", "attendance_record_id"),
