@@ -9,7 +9,9 @@ import os
 import asyncio
 import tempfile
 from typing import Optional, Dict, Any, List
-from pathlib import Path\n\nfrom backend.ai.detector import PersonDetector, FrameExtractor, AttendanceCalculator
+from pathlib import Path
+
+from backend.ai.detector import PersonDetector, FrameExtractor, AttendanceCalculator
 
 
 class VideoProcessingPipeline:
