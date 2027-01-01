@@ -4,7 +4,9 @@ Main FastAPI application entry point for SKILLGUARD AI.
 Contains all API routes and integrates all modules.
 """
 
-import os\n\nfrom fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
+import os
+
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
