@@ -740,3 +740,8 @@ async def get_dashboard_stats(
             for c in courses
         ],
     }
+
+@app.on_event("startup")
+async def startup_initialize_database():
+    """Create missing database tables on first deployment."""
+    init_db()
