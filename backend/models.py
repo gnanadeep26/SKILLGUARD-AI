@@ -5,49 +5,31 @@ Uses bcrypt-style hashing for secure password storage.
 """
 
 import hashlib
+import hmac
 import secrets
 
 
 def get_password_hash(password: str) -> str:
-    """
-    Generate a password hash.
-    
-    Note: In production, use bcrypt or argon2.
-    For demonstration, using SHA-256 with salt.
-    """
-    # Generate a salt
+    """Hash passwords with PBKDF2-HMAC-SHA256 and a unique random salt."""
     salt = secrets.token_hex(16)
-    
-    # Hash password with salt
-    hash_value = hashlib.sha256((password + salt).encode()).hexdigest()
-    
-    # Return salted hash format for compatibility
-    return f"{hash_value}${salt}"
+    iterations = 310000
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations).hex()
+    return f"pbkdf2_sha256${iterations}${salt}${digest}"
 
 
 def verify_password(password: str, hashed: str) -> bool:
-    """
-    Verify a password against its hash.
-    
-    Args:
-        password: Plain text password to verify
-        hashed: Hash string from get_password_hash
-        
-    Returns:
-        True if password matches, False otherwise
-    """
+    """Verify new PBKDF2 hashes and older salted SHA-256 hashes."""
     try:
-        # Parse stored hash
-        stored_hash, salt = hashed.split("$", 1)
-        
-        # Compute hash of provided password
-        computed_hash = hashlib.sha256((password + salt).encode()).hexdigest()
-        
-        # Compare
-        return computed_hash == stored_hash
-    except ValueError:
-        # Fallback for hashes without salt format
-        return hashlib.sha256(password.encode()).hexdigest() == hashed
+        if hashed.startswith("pbkdf2_sha256$"):
+            _, iterations, salt, expected = hashed.split("$", 3)
+            actual = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), int(iterations)).hex()
+            return hmac.compare_digest(actual, expected)
+        expected, salt = hashed.split("$", 1)
+        actual = hashlib.sha256((password + salt).encode()).hexdigest()
+        return hmac.compare_digest(actual, expected)
+    except (ValueError, TypeError):
+        return False
+
 """
 Database models for SKILLGUARD AI.
 
