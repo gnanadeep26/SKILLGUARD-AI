@@ -12,7 +12,7 @@ from typing import List, Dict, Optional, Tuple
 from pathlib import Path
 
 
-class PersonDetector:
+logger = logging.getLogger(__name__)\n\n\nclass PersonDetector:
     """YOLO-based person detection for training centre monitoring."""
     
     def __init__(
@@ -40,11 +40,11 @@ class PersonDetector:
             try:
                 from ultralytics import YOLO
                 self.model = YOLO(model_path)
-                WriteMessage(f"YOLO model loaded from {model_path}")
+                logger.info("YOLO model loaded from %s", model_path)
             except ImportError:
-                WriteMessage("Ultralytics not available, using demonstration mode", "warning")
+                logger.warning("Ultralytics not available; using demonstration mode")
         else:
-            WriteMessage(f"Model weights not found at {model_path}, using demonstration mode", "info")
+            logger.info("Model weights not found at %s; using demonstration mode", model_path)
     
     def detect(self, frame: np.ndarray) -> List[Dict]:
         """
@@ -67,7 +67,7 @@ class PersonDetector:
                     # YOLO class 0 is person
                     if int(box.cls[0]) == 0:  # person class
                         x1, y1, x2, y2 = box.xyxy[0].tolist()
-                        confidence = float box.conf[0]
+                        confidence = float(box.conf[0])
                         
                         detections.append({
                             "bbox": [float(x1), float(y1), float(x2), float(y2)],
@@ -142,7 +142,7 @@ class PersonDetector:
                     tracks.append({
                         "track_id": int(track_id),
                         "bbox": [float(x1), float(y1), float(x2), float(y2)],
-                        "confidence": float box.conf[i],
+                        "confidence": float(box.conf[i]),
                     })
             
             return tracks
