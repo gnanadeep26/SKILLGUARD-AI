@@ -1,67 +1,34 @@
-/* src/App.tsx - Main application component */
-import React from "react"
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom"
-import "./index.css"
-import { AuthProvider } from "./auth/AuthContext"
-import Dashboard from "./components/dashboard/Dashboard"
-import CentreList from "./pages/CentreList"
-import VideoMonitoring from "./pages/VideoMonitoring"
-import AttendanceAnalytics from "./pages/AttendanceAnalytics"
-import InfrastructureCompliance from "./pages/InfrastructureCompliance"
-import AlertsPage from "./pages/Alerts"
-import ReportsPage from "./pages/Reports"
-import UserManagement from "./pages/UserManagement"
-import LoginPage from "./pages/Login"
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import "./frontend/src/index.css";
+import { useAuth } from "./frontend/src/auth/AuthContext";
+import Dashboard from "./frontend/src/components/dashboard/Dashboard";
+import CentreList from "./frontend/src/pages/CentreList";
+import VideoMonitoring from "./frontend/src/pages/VideoMonitoring";
+import AttendanceAnalytics from "./frontend/src/pages/AttendanceAnalytics";
+import InfrastructureCompliance from "./frontend/src/pages/InfrastructureCompliance";
+import AlertsPage from "./frontend/src/pages/Alerts";
+import ReportsPage from "./frontend/src/pages/Reports";
+import UserManagement from "./frontend/src/pages/UserManagement";
+import LoginPage from "./frontend/src/pages/Login";
 
-import { useAuth } from "./auth/AuthContext"
-
-function App() {
-  const { user, loading } = useAuth()
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <span>Loading...</span>
-      </div>
-    )
-  }
-
-  return (
-    <Router>
-      <AuthProvider>
-        <Router inner>
-          <Routes>
-            {/* Public pages */}
-            <Route path="/login" element={<LoginPage />} />
-            
-            {/* Protected pages - require authentication */}
-            <Route
-              path="/"
-              element={
-                <Dashboard 
-                  centreId={user?.role === "admin" ? undefined : user.centre_id} 
-                />
-              }
-            >
-              {user?.role ? (
-                <Route path="*" element={<Dashboard />} />
-              ) : (
-                <Route path="*" element={<LoginPage />} />
-              )}
-            </Route>
-
-            <Route path="/centres" element={<CentreList />} />
-            <Route path="/videos" element={<VideoMonitoring />} />
-            <Route path="/attendance" element={<AttendanceAnalytics />} />
-            <Route path="/infrastructure" element={<InfrastructureCompliance />} />
-            <Route path="/alerts" element={<AlertsPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/users" element={<UserManagement />} />
-          </Routes>
-        </Router>
-      </AuthProvider>
-    </Router>
-  )
+function Protected({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="min-h-screen grid place-items-center">Loading...</div>;
+  return user ? <>{children}</> : <Navigate to="/login" replace />;
 }
-
-export default App
+export default function App() {
+  const { user } = useAuth();
+  return <Routes>
+    <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+    <Route path="/" element={<Protected><Dashboard centreId={user?.centre_id} /></Protected>} />
+    <Route path="/centres" element={<Protected><CentreList /></Protected>} />
+    <Route path="/videos" element={<Protected><VideoMonitoring /></Protected>} />
+    <Route path="/attendance" element={<Protected><AttendanceAnalytics /></Protected>} />
+    <Route path="/infrastructure" element={<Protected><InfrastructureCompliance /></Protected>} />
+    <Route path="/alerts" element={<Protected><AlertsPage /></Protected>} />
+    <Route path="/reports" element={<Protected><ReportsPage /></Protected>} />
+    <Route path="/users" element={<Protected><UserManagement /></Protected>} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>;
+}
