@@ -5,8 +5,13 @@ Contains all API routes and integrates all modules.
 """
 
 import os
+import base64
+import hashlib
+import hmac
+import json
+import time
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, status
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -35,23 +40,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Security
+# Authentication tokens use a compact HMAC-SHA256 signed payload.
 bearer_scheme = HTTPBearer(auto_error=False)
+JWT_SECRET = os.getenv("SECRET_KEY_JWT") or os.getenv("SECRET_KEY") or "local-development-only-change-this-secret"
 
-# Dependency to get current user
+def create_access_token(user_id: int) -> str:
+    header = base64.urlsafe_b64encode(json.dumps({"alg":"HS256","typ":"JWT"}).encode()).decode().rstrip("=")
+    payload = base64.urlsafe_b64encode(json.dumps({"sub":str(user_id),"exp":int(time.time()) + 60 * 60 * 12}).encode()).decode().rstrip("=")
+    signing_input = f"{header}.{payload}".encode()
+    signature = base64.urlsafe_b64encode(hmac.new(JWT_SECRET.encode(), signing_input, hashlib.sha256).digest()).decode().rstrip("=")
+    return f"{header}.{payload}.{signature}"
+
+def decode_access_token(token: str) -> int:
+    try:
+        header, payload, signature = token.split(".")
+        signing_input = f"{header}.{payload}".encode()
+        expected = base64.urlsafe_b64encode(hmac.new(JWT_SECRET.encode(), signing_input, hashlib.sha256).digest()).decode().rstrip("=")
+        if not hmac.compare_digest(signature, expected):
+            raise ValueError("Invalid signature")
+        padded = payload + "=" * (-len(payload) % 4)
+        data = json.loads(base64.urlsafe_b64decode(padded))
+        if int(data["exp"]) < int(time.time()):
+            raise ValueError("Token expired")
+        return int(data["sub"])
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired access token") from exc
+
 async def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
-) -> Optional[User]:
-    """Get current authenticated user from JWT token."""
-    # In demo mode, return a default user if no auth
+) -> User:
     if credentials is None:
-        # Demo mode - return admin for development
-        return db.query(User).filter(User.role == "admin").first()
-
-    # TODO: Implement JWT validation
-    # For now, return None for unauthenticated access
-    return None
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    user_id = decode_access_token(credentials.credentials)
+    user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account is inactive or unavailable")
+    return user
 
 @app.get("/", tags=["root"])
 async def root():
@@ -110,30 +135,24 @@ async def register_user(
 
 @app.post("/auth/login", tags=["auth"])
 async def login(
-    email: str,
-    password: str,
+    email: str = Form(...),
+    password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    """Login user."""
-    user = db.query(User).filter(User.email == email).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials"
-        )
-
-    # Verify password
+    """Authenticate a user and return a signed access token."""
     from backend.models import Hashing
-    if not Hashing.verify_password(password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials"
-        )
+
+    user = db.query(User).filter(User.email == email.strip().lower()).first()
+    if not user or not user.is_active or not Hashing.verify_password(password, user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
 
     return {
         "message": "Login successful",
+        "access_token": create_access_token(user.id),
+        "token_type": "bearer",
         "user_id": user.id,
         "email": user.email,
+        "full_name": user.full_name or user.email,
         "role": user.role,
     }
 
