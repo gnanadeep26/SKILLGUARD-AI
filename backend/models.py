@@ -70,7 +70,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, nullable=False, index=True)
     full_name = Column(String, nullable=True)
-    hashed_password = Column(String, length=256, nullable=False)
+    hashed_password = Column(String(256), nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     is_superuser = Column(Boolean, default=False, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
@@ -157,7 +157,7 @@ class Course(Base):
     code = Column(String, unique=True, nullable=False, index=True)
     description = Column(Text, nullable=True)
     duration_weeks = Column(Integer, nullable=True)
-   credits = Column(Integer, nullable=True)
+    credits = Column(Integer, nullable=True)
     
     # Centre association
     training_centre_id = Column(
@@ -605,3 +605,8 @@ class UploadedVideo(Base):
         Index("ix_uploaded_videos_centre", "training_centre_id"),
         Index("ix_uploaded_videos_status", "status"),
     )
+
+class Hashing:
+    """Compatibility wrapper for password hashing helpers."""
+    get_password_hash = staticmethod(get_password_hash)
+    verify_password = staticmethod(verify_password)
