@@ -6,6 +6,7 @@ No facial recognition implemented.
 """
 
 import os
+import logging
 import cv2
 import numpy as np
 from typing import List, Dict, Optional, Tuple
