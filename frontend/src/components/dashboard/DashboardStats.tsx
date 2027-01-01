@@ -1,6 +1,6 @@
 /* src/components/dashboard/DashboardStats.tsx - Statistics cards */
 import React from "react"
-import { Alert, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from "recharts"
+import React from "react"
 
 /* Demo data - in production this would come from API */
 const statsData = [
