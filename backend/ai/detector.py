@@ -12,7 +12,10 @@ from typing import List, Dict, Optional, Tuple
 from pathlib import Path
 
 
-logger = logging.getLogger(__name__)\n\n\nclass PersonDetector:
+logger = logging.getLogger(__name__)
+
+
+class PersonDetector:
     """YOLO-based person detection for training centre monitoring."""
     
     def __init__(
